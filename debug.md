@@ -56,22 +56,24 @@ For projects `kiegroup/drools`, `kiegroup/kogito-runtimes`, `kiegroup/kogito-app
     * To adjust CI checks for prod branch, you can see previous PR opened for those repositories. See [Drools PR for `9.102.x-prod branch`](https://github.com/kiegroup/drools/pull/85)
     * *Notes*: You can find those PRs for the other repos looking in PR merged on GitHub.
 
-
 For project `kiegroup/kie-tools` follow the steps:
 
 1. Create a new branch from `main`, e.g: `9.102.x-prod`
     * No other changes are required, as CI is currently not working properly for this repository and the versions from the poms will be replaced to correct versions during productization build due to PME tool usage.
 
-
 # Productization cut-off for Images (kubesmarts/osl-images repository)
 
+1. Create a new branch from `main`, e.g: `9.102.x-prod`
+2. Change all versions references from previous release to current and open a PR with those changes.
+    * Version change can be done using bash command like: `$ find . -name "*.yaml" | xargs sed -i "s/1.35/1.36/g"`, to change from 1.35 to 1.36 release.
 
+There is no example yet for this repository as it was created after 1.35 and will be used first time for 1.36 release.
 
 # Productization cut-off for Images (kubesmarts/kie-tools repository)
 
 ## Create branch
 
-1.
+1. Create a new branch from `main`, e.g: `9.102.x-prod`
 
 ## Update versions
 
