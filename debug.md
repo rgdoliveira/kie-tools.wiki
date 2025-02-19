@@ -40,9 +40,11 @@ The following tools needs to be installed in your local system:
         * *Notes*: This is the new midstream fork of kiegroup/kie-tools and currently used to build images only. Before OSl 1.36 the Bundle image was built from kiegroup/kogito-serverless-operator repository.
 
 
-# Productization cut-off for Java projects
+# Productization cut-off
 
 When it is decided to have a cut-off for a new OSL version, we first need to make sure that the `main` branches from midstream are in sync with `main` branches from Apache and then we can proceed with the cut-off.
+
+# Cut-off for Java projects
 
 For OSL 1.35 the branch name was `9.102.x-prod` and the version `9.102.0` which becomes `9.102.0.redhat-xxxxx` during productization builds.
 
@@ -51,7 +53,7 @@ For projects `kiegroup/drools`, `kiegroup/kogito-runtimes`, `kiegroup/kogito-app
 1. Create a new branch from `main`, e.g: `9.102.x-prod`
 2. Change the version from `999-SNAPSHOT` to the version of the release, e.g: `9.102.0`. Create a commit and push it to the prod branch.
     * Version change can be done using bash command like: `$ find . -name pom.xml | xargs sed -i "s/>999-SNAPSHOT</>9.102.0</g"`. See [push for Drools `9.102.x-prod` branch](https://github.com/kiegroup/drools/commit/099886f1d1e9afa2070a40d537b05c2428d0ebc6).
-3. Remove modules not part of the product and adjust CI checks for prod branch
+3. Remove modules not part of the product and adjust CI checks for prod branch.
     * To remove modules not part of the product run `$ ./productized/remove_modules.sh ./productized/modules` and create a commit with the changes.
     * To adjust CI checks for prod branch, you can see previous PR opened for those repositories. See [Drools PR for `9.102.x-prod branch`](https://github.com/kiegroup/drools/pull/85)
     * *Notes*: You can find those PRs for the other repos looking in PR merged on GitHub.
@@ -61,38 +63,38 @@ For project `kiegroup/kie-tools` follow the steps:
 1. Create a new branch from `main`, e.g: `9.102.x-prod`
     * No other changes are required, as CI is currently not working properly for this repository and the versions from the poms will be replaced to correct versions during productization build due to PME tool usage.
 
-# Productization cut-off for Images (kubesmarts/osl-images repository)
+# Cut-off for Images (kubesmarts/osl-images repository)
 
 1. Create a new branch from `main`, e.g: `9.102.x-prod`
 2. Change all versions references from previous release to current and open a PR with those changes.
     * Version change can be done using bash command like: `$ find . -name "*.yaml" | xargs sed -i "s/1.35/1.36/g"`, to change from 1.35 to 1.36 release.
+3. After all changes are merged in kubesmarts/osl-images, including the version change, it is needed to update the cachito reference to the sha of commit on the top of the branch.
+    * Edit file `osl-operator-image/logic-rhel8-operator-image.yaml` and change `ref` field inside `osbs` block. Push the changes to the prod branch.
 
-There is no example yet for this repository as it was created after 1.35 and will be used first time for 1.36 release.
+There is no example PR yet for this repository as it was created after 1.35 and will be used first time for 1.36 release.
 
-# Productization cut-off for Images (kubesmarts/kie-tools repository)
+# Cut-off for Images (kubesmarts/kie-tools repository)
 
-## Create branch
 
 1. Create a new branch from `main`, e.g: `9.102.x-prod`
+2. Update versions in index.js files
+    1. Update variable `OSL__branchName` in `packages/redhat-env/env/index.js` with the proper branch name, e.g `1.35`
+    2. Update variable `KIE_TOOLS_BUILD__streamName` in `packages/root-env/env/index.js` with proper stream version, e.g `1.35.0`
+3. Bootstrap the root of kie-tools
+    1. From the root of kie-tools, run `pnpm bootstrap`
+4. Bootstrap each image that needs to be productized
+    1. Run `pnpm bootstrap -r -F '@osl/osl-data-index-ephemeral-image...' -F '@osl/osl-data-index-postgresql-image...' -F '@osl/osl-jobs-service-ephemeral-image...' -F '@osl/osl-jobs-service-postgresql-image...' -F '@osl/osl-swf-builder-image...' -F '@osl/osl-swf-devmode-image...' -F '@osl/osl-management-console-image...'`
 
-## Update versions
+5. Build dependencies of `osl-management-console-image`
+    1. Run `pnpm -r -F '@osl/osl-management-console-image...' build:dev`
 
-1. Update variable `OSL__branchName` in `packages/redhat-env/env/index.js` with the proper branch name, e.g `1.35`
-2. Update variable `KIE_TOOLS_BUILD__streamName` in `packages/root-env/env/index.js` with proper stream version, e.g `1.35.0`
+6. Export productized version as env variables
+    1. export KOGITO_RUNTIME_version=9.102.0.redhat-00004
+       export SONATAFLOW_QUARKUS_DEVUI_VERSION=${KOGITO_RUNTIME_version}
+       export QUARKUS_PLATFORM_GROUPID=com.redhat.quarkus.platform
+       export QUARKUS_PLATFORM_version=3.8.6.SP1-redhat-00002
 
-## Bootstrap
 
-First step is to bootstrap the root of kie-tools
-
-```shell
-pnpm bootstrap
-```
-
-After that, bootstrap each image that needs to be productized
-
-```shell
-pnpm bootstrap -r -F '@osl/osl-data-index-ephemeral-image...' -F '@osl/osl-data-index-postgresql-image...' -F '@osl/osl-jobs-service-ephemeral-image...' -F '@osl/osl-jobs-service-postgresql-image...' -F '@osl/osl-swf-builder-image...' -F '@osl/osl-swf-devmode-image...' -F '@osl/osl-management-console-image...'
-```
 
 ## Export versions and update generated folders
 
